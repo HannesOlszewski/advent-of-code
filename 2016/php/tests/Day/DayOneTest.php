@@ -9,6 +9,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DayOne::class)]
 class DayOneTest extends TestCase
 {
+    public function testDayOneNumer(): void
+    {
+        $this->assertSame(1, new DayOne()->getDayNumber());
+    }
+
     public function testDayOnePartOne(): void
     {
         $day = new DayOne();
@@ -23,5 +28,8 @@ class DayOneTest extends TestCase
         $day = new DayOne();
 
         self::assertSame('4', $day->partTwo('R8, R4, R4, R8'));
+
+        $this->expectException(\LogicException::class);
+        $day->partTwo('R8');
     }
 }
