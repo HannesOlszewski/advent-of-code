@@ -4,10 +4,12 @@ namespace App\Tests\Runner;
 
 use App\Day\DayInterface;
 use App\Exception\InputNotReadableException;
+use App\Model\RunResult;
 use App\Runner\DayRunner;
 use App\Storage\DayInputStorage;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 #[CoversClass(DayRunner::class)]
 class DayRunnerTest extends TestCase
@@ -15,7 +17,7 @@ class DayRunnerTest extends TestCase
     public function testRunWithFullSuccessResults(): void
     {
         $mockInputStorage = $this->createStub(DayInputStorage::class);
-        $runner = new DayRunner($mockInputStorage);
+        $runner = new DayRunner($mockInputStorage, new ArrayAdapter());
 
         $mockDay = $this->createStub(DayInterface::class);
         $mockDay->method('partOne')->willReturn('foo');
@@ -33,7 +35,7 @@ class DayRunnerTest extends TestCase
     public function testRunWithFailingResults(): void
     {
         $mockInputStorage = $this->createStub(DayInputStorage::class);
-        $runner = new DayRunner($mockInputStorage);
+        $runner = new DayRunner($mockInputStorage, new ArrayAdapter());
 
         $mockDay1 = $this->createStub(DayInterface::class);
         $mockDay1->method('partOne')->willReturn('foo');
@@ -73,7 +75,7 @@ class DayRunnerTest extends TestCase
         $mockInputStorage = $this->createStub(DayInputStorage::class);
         $mockInputStorage->method('hasInputForDay')->willReturn(false);
         $mockInputStorage->method('getInputForDay')->willThrowException(new InputNotReadableException('no input'));
-        $runner = new DayRunner($mockInputStorage);
+        $runner = new DayRunner($mockInputStorage, new ArrayAdapter());
 
         $mockDay = $this->createStub(DayInterface::class);
 
@@ -84,5 +86,35 @@ class DayRunnerTest extends TestCase
         self::assertFalse($results[0]->success);
         self::assertSame('no input', $results[1]->output);
         self::assertFalse($results[1]->success);
+    }
+
+    public function testRunSavesRunResults(): void
+    {
+        $mockInputStorage = $this->createStub(DayInputStorage::class);
+        $runner = new DayRunner($mockInputStorage, new ArrayAdapter());
+
+        $mockDay = $this->createStub(DayInterface::class);
+        $mockDay->method('getDayNumber')->willReturn(0);
+        $mockDay->method('partOne')->willReturn('foo');
+        $mockDay->method('partTwo')->willReturn('bar');
+
+        $resultsFromRun = $runner->run($mockDay);
+        $resultsFromPreviousRunGetter = $runner->getPreviousRunResults($mockDay);
+
+        self::assertNotNull($resultsFromPreviousRunGetter);
+        self::assertArraysAreEqualIgnoringOrder($resultsFromRun, $resultsFromPreviousRunGetter);
+    }
+
+    public function testHasNoPreviousRunResultsWhenDayWasNotRunYet(): void
+    {
+        $mockInputStorage = $this->createStub(DayInputStorage::class);
+        $runner = new DayRunner($mockInputStorage, new ArrayAdapter());
+
+        $mockDay = $this->createStub(DayInterface::class);
+        $mockDay->method('getDayNumber')->willReturn(0);
+        $mockDay->method('partOne')->willReturn('foo');
+        $mockDay->method('partTwo')->willReturn('bar');
+
+        self::assertNull($runner->getPreviousRunResults($mockDay));
     }
 }
