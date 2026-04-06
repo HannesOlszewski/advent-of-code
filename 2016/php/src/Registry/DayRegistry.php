@@ -21,6 +21,8 @@ class DayRegistry
         foreach ($days as $day) {
             $this->days[$day->getDayNumber()] = $day;
         }
+
+        ksort($this->days);
     }
 
     /**
