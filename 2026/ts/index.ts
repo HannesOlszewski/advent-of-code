@@ -1,7 +1,9 @@
 import * as One from "./1";
+import * as Two from "./2";
 
 const days = [
   { id: 1, mod: One, inputPath: "../inputs/1.txt" },
+  { id: 2, mod: Two, inputPath: "../inputs/2.txt" },
 ];
 
 for (const day of days) {
